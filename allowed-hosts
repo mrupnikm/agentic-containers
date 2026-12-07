@@ -1,0 +1,7 @@
+# Private/tailnet hosts the container may reach, despite the internet-only
+# firewall. One per line: HOST[:PORT]. Without a port, all TCP/UDP ports on
+# that host are allowed. Names are resolved on the host via Tailscale DNS
+# (100.100.100.100) when ./run.sh starts. Blank lines and # comments ignored.
+#
+# Also: CCC_ALLOW="host[:port] ..." ./run.sh   adds more for one run.
+
