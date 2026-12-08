@@ -1,9 +1,11 @@
 #!/bin/sh
 # Runs as root at container start: allow outbound internet, block every
 # local/private destination (host, LAN, Docker bridge, Tailscale), then drop
-# to the unprivileged claude user with ALL capabilities removed, so the rules
-# cannot be changed from inside the session.
+# to the unprivileged uid 1000 with ALL capabilities removed, so the rules
+# cannot be changed from inside the session. Shared by every Dockerfile.*:
+# the agent to start comes from the image's CCC_AGENT (claude, opencode, ...).
 set -eu
+AGENT="${CCC_AGENT:?CCC_AGENT not set in image}"
 
 # Keep the user's PATH for later, but resolve root-side tools only from the
 # root-owned image profile (never from the persistent ccc-home volume).
@@ -53,11 +55,11 @@ done
 ip6tables -A OUTPUT -o lo -j ACCEPT
 ip6tables -A OUTPUT -j REJECT
 
-# ---- Drop to claude with no capabilities, permanently ----
+# ---- Drop to the agent user with no capabilities, permanently ----
 PATH="$USER_PATH"
 export PATH
 exec setpriv \
     --reuid=1000 --regid=1000 --clear-groups \
     --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
     --no-new-privs \
-    -- claude "$@"
+    -- "$AGENT" "$@"

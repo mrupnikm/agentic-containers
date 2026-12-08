@@ -10,6 +10,7 @@ RUN nix --extra-experimental-features "nix-command flakes" \
         profile add --impure --profile /nix/var/nix/profiles/tools \
         nixpkgs#claude-code \
         nixpkgs#ripgrep \
+        nixpkgs#jq \
         nixpkgs#iptables \
         nixpkgs#util-linux
 
@@ -26,14 +27,19 @@ RUN echo "claude:x:1000:1000:claude:/home/claude:/bin/sh" >> /etc/passwd \
         'experimental-features = nix-command flakes' \
         'trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=' \
         > /etc/nix/nix.conf \
-    && mkdir -p /home/claude /workspace \
+    && mkdir -p /home/claude /workspace /etc/claude-code \
     && chown -R 1000:1000 /nix /home/claude /workspace
 
 # Root-owned entrypoint: sets up the internet-only firewall, then drops to
 # uid 1000 with all capabilities removed (replaces `USER claude`).
-COPY --chmod=755 firewall-entrypoint.sh /usr/local/bin/firewall-entrypoint.sh
+COPY --chmod=755 image/firewall-entrypoint.sh /usr/local/bin/firewall-entrypoint.sh
 
-ENV HOME=/home/claude USER=claude
+# Status line colored per host directory (CCC_DIR from run.sh), enabled for
+# every session via managed settings.
+COPY --chmod=755 image/ccc-statusline.sh /usr/local/bin/ccc-statusline
+COPY --chmod=644 image/managed-settings.json /etc/claude-code/managed-settings.json
+
+ENV HOME=/home/claude USER=claude CCC_AGENT=claude
 ENV PATH=/home/claude/.nix-profile/bin:$PATH
 WORKDIR /workspace
 

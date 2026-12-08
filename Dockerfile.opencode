@@ -1,0 +1,39 @@
+FROM nixos/nix:latest
+
+# Same base and restrictions as Dockerfile.claude, with opencode as the agent.
+
+# Install into a profile under /nix/var/nix/profiles so it is a GC root and
+# readable by the unprivileged user.
+# iptables + util-linux (setpriv) are used by the root entrypoint firewall.
+RUN nix --extra-experimental-features "nix-command flakes" \
+  profile add --profile /nix/var/nix/profiles/tools \
+  nixpkgs#opencode \
+  nixpkgs#ripgrep \
+  nixpkgs#iptables \
+  nixpkgs#util-linux
+
+ENV PATH=/nix/var/nix/profiles/tools/bin:$PATH
+
+# Single-user nix owned by an unprivileged user, so opencode can run nix
+# (build, shell, profile add) without root.
+RUN echo "opencode:x:1000:1000:opencode:/home/opencode:/bin/sh" >> /etc/passwd \
+  && echo "opencode:x:1000:" >> /etc/group \
+  && rm /etc/nix/nix.conf \
+  && printf '%s\n' \
+  'build-users-group =' \
+  'sandbox = false' \
+  'experimental-features = nix-command flakes' \
+  'trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=' \
+  > /etc/nix/nix.conf \
+  && mkdir -p /home/opencode /workspace \
+  && chown -R 1000:1000 /nix /home/opencode /workspace
+
+# Root-owned entrypoint: sets up the internet-only firewall, then drops to
+# uid 1000 with all capabilities removed and starts $CCC_AGENT.
+COPY --chmod=755 image/firewall-entrypoint.sh /usr/local/bin/firewall-entrypoint.sh
+
+ENV HOME=/home/opencode USER=opencode CCC_AGENT=opencode
+ENV PATH=/home/opencode/.nix-profile/bin:$PATH
+WORKDIR /workspace
+
+ENTRYPOINT ["/usr/local/bin/firewall-entrypoint.sh"]

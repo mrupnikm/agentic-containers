@@ -1,0 +1,84 @@
+# ccc / occ: sandboxed coding agents
+
+Run AI coding agents (**Claude Code** = `ccc`, **opencode** = `occ`) inside a
+locked-down Docker container instead of directly on the host.
+
+## Why
+
+Coding agents run shell commands on your behalf. On the host that means they
+can read your whole home directory, reach your LAN, Tailscale machines and
+local services, and act with your full user permissions. These containers
+limit an agent to:
+
+- **the current directory** (mounted at `/workspace`) and its own home volume,
+- **the public internet** (needed for the model API, packages, docs),
+- **no privileges**: no root, no Linux capabilities, no way to change the
+  firewall from inside.
+
+So the agent can work on a project and use the internet, but can't
+read other files or reach anything on your private networks.
+
+## Usage
+
+Requires Docker and [`just`](https://github.com/casey/just).
+
+```sh
+just build              # build both images (ccc, occ)
+just claude             # Claude Code in the current directory
+just claude --resume    # pick a previous session
+just opencode           # opencode in the current directory
+```
+
+Arguments after the recipe name go to the agent. From another directory:
+`just -f ~/projects/ccc/justfile claude`.
+On tp-sun, the `ccc` fish command does the same (`ccc help` for details).
+
+Rebuild (`just build`) after changing a Dockerfile or anything in `image/`.
+
+## What the sandbox does
+
+| | |
+|---|---|
+| Network | Outbound internet only. Host, Docker bridge, LAN (`10/8`, `172.16/12`, `192.168/16`), Tailscale (`100.64/10`), link-local, multicast and all IPv6 are rejected. DNS is `1.1.1.1`. |
+| Privileges | Starts as root just long enough to set the firewall, then switches to uid 1000 with all capabilities removed and `no-new-privileges` set. |
+| Files | Only the current directory and the agent's home volume (`ccc-home` / `occ-home`), which keeps logins, settings and sessions. |
+| Tools | Nix-based image; the agent can install more tools itself with `nix shell nixpkgs#<pkg>`. |
+
+## Per-project color (Claude Code)
+
+The `ccc` status line shows a colored label with the host directory, e.g.
+` ~/projects/ccc `, so different projects' windows are easy to tell apart.
+The color is derived from the path (stable per project); force one with
+`-e CCC_COLOR=196` (256-color index, 196 = red). Needs `CCC_DIR` passed in,
+which `run.sh` does.
+
+## Allowing a private host
+
+To let the agent reach one specific tailnet/LAN service, add `HOST[:PORT]` to
+`allowed-hosts`. `run.sh` resolves it via Tailscale DNS on the host (needs
+`dig` or `nslookup`) at start. For one run only:
+`CCC_ALLOW="host:port" just claude`.
+
+Note: containers reaching Tailscale IPs also needs the host to forward
+Docker traffic into Tailscale, which currently doesn't work on tp-sun.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `Dockerfile.claude` | `ccc` image: Claude Code |
+| `Dockerfile.opencode` | `occ` image: opencode |
+| `image/` | Everything copied into the images: |
+| `image/firewall-entrypoint.sh` | Shared start script: firewall, then drop privileges and start the agent |
+| `image/ccc-statusline.sh` | Claude Code status line: colored label per host directory |
+| `image/managed-settings.json` | Enables that status line for every `ccc` session (`/etc/claude-code/`) |
+| `run.sh` | Starts a container (used by `just`): caps, DNS, mounts, allow-list |
+| `allowed-hosts` | Optional private hosts to allow through the firewall |
+| `justfile` | Build and run recipes |
+
+## Limits
+
+- Inside the container, `/proc/self/mountinfo` shows the host path of the
+  mounted directory (e.g. your username). Docker can't hide this.
+- No memory limit by default via `just` (the `ccc` fish command sets 8 GB).
+- USB/serial devices need `--device` plus host-side permissions for uid 1000.

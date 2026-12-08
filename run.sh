@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Build: docker build --network=host -t ccc .
-# Usage: ./run.sh [claude args...]   (mounts the current dir at /workspace)
+# Normally used via the justfile:  just build | just claude ... | just opencode ...
+# Direct use: ./run.sh [agent args...]                      claude (default)
+#             CCC_AGENT=opencode ./run.sh [agent args...]   opencode
+# (mounts the current dir at /workspace)
 #
 # NET_ADMIN/SETUID/SETGID/SETPCAP are only held by the root entrypoint long
 # enough to install the firewall, clear the capability bounding set and switch
-# to uid 1000; claude itself runs with none.
+# to uid 1000; the agent itself runs with none.
 #
 # Private hosts to allow through the firewall: see ./allowed-hosts, or set
 # CCC_ALLOW="host[:port] ..." for a single run.
@@ -13,6 +15,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ALLOW_FILE="${CCC_ALLOW_FILE:-$SCRIPT_DIR/allowed-hosts}"
 TS_DNS="${TS_DNS:-100.100.100.100}"
+
+# Image + persistent home volume per agent (separate logins/sessions).
+case "${CCC_AGENT:-claude}" in
+    claude)   IMAGE=ccc; HOME_VOL=ccc-home:/home/claude ;;
+    opencode) IMAGE=occ; HOME_VOL=occ-home:/home/opencode ;;
+    *) echo "run.sh: unknown CCC_AGENT '${CCC_AGENT}' (claude|opencode)" >&2; exit 1 ;;
+esac
 
 # Resolve a name to IPv4 addresses via Tailscale DNS.
 resolve() {
@@ -68,7 +77,10 @@ exec docker run --rm -it \
     --cap-add SETPCAP \
     --security-opt no-new-privileges \
     -e CCC_ALLOW="${allow[*]}" \
+    -e CCC_DIR="$PWD" \
+    -e TERM="${TERM:-xterm-256color}" \
+    -e COLORTERM="${COLORTERM:-truecolor}" \
     "${add_hosts[@]}" \
-    -v ccc-home:/home/claude \
+    -v "$HOME_VOL" \
     -v "$PWD":/workspace \
-    ccc "$@"
+    "$IMAGE" "$@"
