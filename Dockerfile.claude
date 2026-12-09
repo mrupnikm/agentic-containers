@@ -1,4 +1,8 @@
-FROM nixos/nix:latest
+FROM nixos/nix:2.36.0@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470
+
+# nixpkgs commit the tools come from; Renovate moves it along the branch below.
+# renovate: branch=nixos-unstable
+ARG NIXPKGS_REV=f13cc2263db2091fb4650f8029eb334455cbde33
 
 # claude-code is unfree in nixpkgs
 ENV NIXPKGS_ALLOW_UNFREE=1
@@ -8,11 +12,11 @@ ENV NIXPKGS_ALLOW_UNFREE=1
 # iptables + util-linux (setpriv) are used by the root entrypoint firewall.
 RUN nix --extra-experimental-features "nix-command flakes" \
         profile add --impure --profile /nix/var/nix/profiles/tools \
-        nixpkgs#claude-code \
-        nixpkgs#ripgrep \
-        nixpkgs#jq \
-        nixpkgs#iptables \
-        nixpkgs#util-linux
+        github:NixOS/nixpkgs/${NIXPKGS_REV}#claude-code \
+        github:NixOS/nixpkgs/${NIXPKGS_REV}#ripgrep \
+        github:NixOS/nixpkgs/${NIXPKGS_REV}#jq \
+        github:NixOS/nixpkgs/${NIXPKGS_REV}#iptables \
+        github:NixOS/nixpkgs/${NIXPKGS_REV}#util-linux
 
 ENV PATH=/nix/var/nix/profiles/tools/bin:$PATH
 
