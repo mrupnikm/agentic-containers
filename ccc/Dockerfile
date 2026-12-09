@@ -10,21 +10,13 @@ ENV NIXPKGS_ALLOW_UNFREE=1
 # Install into a profile under /nix/var/nix/profiles so it is a GC root and
 # readable by the unprivileged user.
 # iptables + util-linux (setpriv) are used by the root entrypoint firewall.
-# Then drop everything not needed at runtime, in the same layer: nixpkgs
-# source trees (the one fetched for evaluation, and the channel the base image
-# bundles; their test keys and fixture lockfiles otherwise show up in image
-# scans) and the fetcher cache. Nothing here uses channels.
 RUN nix --extra-experimental-features "nix-command flakes" \
         profile add --impure --profile /nix/var/nix/profiles/tools \
         github:NixOS/nixpkgs/${NIXPKGS_REV}#claude-code \
         github:NixOS/nixpkgs/${NIXPKGS_REV}#ripgrep \
         github:NixOS/nixpkgs/${NIXPKGS_REV}#jq \
         github:NixOS/nixpkgs/${NIXPKGS_REV}#iptables \
-        github:NixOS/nixpkgs/${NIXPKGS_REV}#util-linux \
-    && rm -rf /nix/var/nix/profiles/per-user/root/channels* \
-        /root/.nix-defexpr/channels /root/.nix-channels \
-    && nix --extra-experimental-features nix-command store gc \
-    && rm -rf /root/.cache/nix
+        github:NixOS/nixpkgs/${NIXPKGS_REV}#util-linux
 
 ENV PATH=/nix/var/nix/profiles/tools/bin:$PATH
 

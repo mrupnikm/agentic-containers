@@ -1,5 +1,0 @@
-# DS-0002 "no non-root USER in Dockerfile": deliberate. The images start as
-# root only so firewall-entrypoint.sh can install the iptables rules; it then
-# drops to uid 1000 with every capability removed (setpriv --no-new-privs).
-# A USER line would make the firewall impossible.
-DS-0002

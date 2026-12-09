@@ -44,9 +44,9 @@ week for the latest `nixos-unstable` commit.
 
 A release is a tag per image, `ccc/vX.Y.Z` or `occ/vX.Y.Z`. Pushing one runs
 `.forgejo/workflows/<image>.yml`: build and push
-`git.olmden.si/matic_rupnik/agentic-containers/<image>:vX.Y.Z`, security
-scan (only a passing scan moves `latest`, `vX.Y` and `vX`), then a Forgejo
-release with the commits to that image's folder since its previous tag.
+`git.olmden.si/matic_rupnik/agentic-containers/<image>:vX.Y.Z` (also moving
+`latest`, `vX.Y` and `vX`), then a Forgejo release with the commits to that
+image's folder since its previous tag.
 
 ```sh
 git tag ccc/v1.0.0 && git push olmden ccc/v1.0.0
@@ -89,7 +89,7 @@ Docker traffic into Tailscale, which currently doesn't work on tp-sun.
 | `ccc/ccc-statusline.sh` | Claude Code status line: colored label per host directory |
 | `ccc/managed-settings.json` | Enables that status line for every `ccc` session (`/etc/claude-code/`) |
 | `occ/` | `occ` image (opencode): `Dockerfile` and its own copy of `firewall-entrypoint.sh` (must match `ccc/`'s; `just build` checks) |
-| `.forgejo/workflows/` | Build, scan and release per image on `ccc/v*` / `occ/v*` tags |
+| `.forgejo/workflows/` | Build and release per image on `ccc/v*` / `occ/v*` tags |
 | `renovate.json` | Updates for the base image and the nixpkgs pin |
 | `run.sh` | Starts a container (used by `just`): caps, DNS, mounts, allow-list |
 | `allowed-hosts` | Optional private hosts to allow through the firewall |
