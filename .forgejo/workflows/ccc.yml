@@ -1,0 +1,35 @@
+name: ccc
+
+on:
+  push:
+    tags:
+      - 'ccc/v*'
+
+jobs:
+  # Pushes only vX.Y.Z; latest, vX.Y and vX move after a passing scan.
+  build:
+    runs-on: node-podman
+    uses: lib/forgejo-workflows/.forgejo/workflows/podman-build-push.yml@main
+    with:
+      context: ccc
+      image: git.olmden.si/matic_rupnik/agentic-containers/ccc
+      moving-tags: false
+    secrets: inherit
+
+  scan:
+    runs-on: node-podman
+    needs: build
+    uses: lib/forgejo-workflows/.forgejo/workflows/security-scan.yml@main
+    with:
+      image: git.olmden.si/matic_rupnik/agentic-containers/ccc
+      promote: true
+    secrets: inherit
+
+  release:
+    runs-on: node-podman
+    needs: scan
+    uses: lib/forgejo-workflows/.forgejo/workflows/create-release.yml@main
+    with:
+      context: ccc
+      image: git.olmden.si/matic_rupnik/agentic-containers/ccc
+    secrets: inherit

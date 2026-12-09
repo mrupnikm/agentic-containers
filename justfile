@@ -14,12 +14,17 @@ default:
 build: build-claude build-opencode
 
 # Build the Claude Code image (ccc)
-build-claude:
-    docker build --network=host -f Dockerfile.claude -t ccc .
+build-claude: check
+    docker build --network=host -t ccc {{justfile_directory()}}/ccc
 
 # Build the opencode image (occ)
-build-opencode:
-    docker build --network=host -f Dockerfile.opencode -t occ .
+build-opencode: check
+    docker build --network=host -t occ {{justfile_directory()}}/occ
+
+# The firewall entrypoint is copied into each image's folder; the copies must match
+check:
+    @[ "$(cat {{justfile_directory()}}/ccc/firewall-entrypoint.sh)" = "$(cat {{justfile_directory()}}/occ/firewall-entrypoint.sh)" ] \
+        || { echo "ccc/ and occ/firewall-entrypoint.sh differ: make them identical" >&2; exit 1; }
 
 # Run Claude Code with the invoking directory mounted at /workspace
 [no-cd]

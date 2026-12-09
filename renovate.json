@@ -5,7 +5,7 @@
     {
       "description": "nixpkgs commit the images install their tools from",
       "customType": "regex",
-      "managerFilePatterns": ["/(^|/)Dockerfile\\.[^/]+$/"],
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
       "matchStrings": [
         "# renovate: branch=(?<currentValue>\\S+)\\s+ARG NIXPKGS_REV=(?<currentDigest>[a-f0-9]{40})"
       ],

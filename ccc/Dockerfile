@@ -36,12 +36,12 @@ RUN echo "claude:x:1000:1000:claude:/home/claude:/bin/sh" >> /etc/passwd \
 
 # Root-owned entrypoint: sets up the internet-only firewall, then drops to
 # uid 1000 with all capabilities removed (replaces `USER claude`).
-COPY --chmod=755 image/firewall-entrypoint.sh /usr/local/bin/firewall-entrypoint.sh
+COPY --chmod=755 firewall-entrypoint.sh /usr/local/bin/firewall-entrypoint.sh
 
 # Status line colored per host directory (CCC_DIR from run.sh), enabled for
 # every session via managed settings.
-COPY --chmod=755 image/ccc-statusline.sh /usr/local/bin/ccc-statusline
-COPY --chmod=644 image/managed-settings.json /etc/claude-code/managed-settings.json
+COPY --chmod=755 ccc-statusline.sh /usr/local/bin/ccc-statusline
+COPY --chmod=644 managed-settings.json /etc/claude-code/managed-settings.json
 
 ENV HOME=/home/claude USER=claude CCC_AGENT=claude
 ENV PATH=/home/claude/.nix-profile/bin:$PATH

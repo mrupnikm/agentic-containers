@@ -4,7 +4,7 @@ FROM nixos/nix:2.36.0@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86
 # renovate: branch=nixos-unstable
 ARG NIXPKGS_REV=f13cc2263db2091fb4650f8029eb334455cbde33
 
-# Same base and restrictions as Dockerfile.claude, with opencode as the agent.
+# Same base and restrictions as ccc/Dockerfile, with opencode as the agent.
 
 # Install into a profile under /nix/var/nix/profiles so it is a GC root and
 # readable by the unprivileged user.
@@ -34,7 +34,7 @@ RUN echo "opencode:x:1000:1000:opencode:/home/opencode:/bin/sh" >> /etc/passwd \
 
 # Root-owned entrypoint: sets up the internet-only firewall, then drops to
 # uid 1000 with all capabilities removed and starts $CCC_AGENT.
-COPY --chmod=755 image/firewall-entrypoint.sh /usr/local/bin/firewall-entrypoint.sh
+COPY --chmod=755 firewall-entrypoint.sh /usr/local/bin/firewall-entrypoint.sh
 
 ENV HOME=/home/opencode USER=opencode CCC_AGENT=opencode
 ENV PATH=/home/opencode/.nix-profile/bin:$PATH
