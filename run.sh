@@ -16,11 +16,21 @@
 #
 # Private hosts to allow through the firewall: see ./allowed-hosts, or set
 # CCC_ALLOW="host[:port] ..." for a single run.
+#
+# Limits: CCC_MEMORY (default 8g), CCC_PIDS (default 4096), CCC_CPUS (default
+# unlimited), e.g. CCC_MEMORY=16g CCC_CPUS=4 just claude
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ALLOW_FILE="${CCC_ALLOW_FILE:-$SCRIPT_DIR/allowed-hosts}"
 TS_DNS="${TS_DNS:-100.100.100.100}"
+
+# Resource limits, so a runaway process or fork bomb can't take down the host.
+# Memory includes swap (--memory-swap = --memory: no extra swap on top).
+MEMORY="${CCC_MEMORY:-8g}"
+PIDS="${CCC_PIDS:-4096}"
+cpus=()
+[[ -n ${CCC_CPUS:-} ]] && cpus=(--cpus "$CCC_CPUS")
 
 # Image + persistent home volume per agent (separate logins/sessions).
 case "${CCC_AGENT:-claude}" in
@@ -104,6 +114,10 @@ exec docker run --rm -it \
     --cap-add SETGID \
     --cap-add SETPCAP \
     --security-opt no-new-privileges \
+    --memory "$MEMORY" \
+    --memory-swap "$MEMORY" \
+    --pids-limit "$PIDS" \
+    "${cpus[@]}" \
     -e CCC_ALLOW="${allow[*]}" \
     -e CCC_DIR="$PWD" \
     -e TERM="${TERM:-xterm-256color}" \

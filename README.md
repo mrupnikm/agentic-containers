@@ -69,6 +69,7 @@ git tag ccc/v1.0.0 && git push olmden ccc/v1.0.0
 | Network | Outbound internet only. Host, Docker bridge, LAN (`10/8`, `172.16/12`, `192.168/16`), Tailscale (`100.64/10`), link-local, multicast and all IPv6 are rejected. DNS is `1.1.1.1`. |
 | Privileges | Starts as root just long enough to set the firewall, then switches to uid 1000 with all capabilities removed and `no-new-privileges` set. |
 | Files | Only the current directory, any extra directories given to `just <agent>`, and the agent's home volume (`ccc-home` / `occ-home` / `gcc-home`), which keeps logins, settings and sessions. |
+| Resources | 8 GB memory, 4096 processes by default (see Limits). |
 | Tools | Nix-based image; the agent can install more tools itself with `nix shell nixpkgs#<pkg>`. |
 
 ## Per-project color (Claude Code)
@@ -114,10 +115,14 @@ Docker traffic into Tailscale, which currently doesn't work on tp-sun.
 | `run.sh` | Starts a container (used by `just`): caps, DNS, mounts, allow-list |
 | `allowed-hosts` | Optional private hosts to allow through the firewall |
 | `justfile` | Build and run recipes |
+| `SECURITY.md` | What the sandbox protects and its attack surface |
 
 ## Limits
 
 - Inside the container, `/proc/self/mountinfo` shows the host path of the
   mounted directory (e.g. your username). Docker can't hide this.
-- No memory limit by default via `just` (the `ccc` fish command sets 8 GB).
+- Resources are capped by `run.sh`: 8 GB memory (swap included), 4096
+  processes, CPU unlimited. Override per run with `CCC_MEMORY`, `CCC_PIDS`,
+  `CCC_CPUS`, e.g. `CCC_MEMORY=16g CCC_CPUS=4 just claude`. When a container
+  hits the memory limit, the kernel kills processes in it; the host is unaffected.
 - USB/serial devices need `--device` plus host-side permissions for uid 1000.
