@@ -30,7 +30,16 @@ just opencode           # opencode in the current directory
 just gemini             # Gemini CLI in the current directory
 ```
 
-Arguments after the recipe name go to the agent. From another directory:
+Arguments after the recipe name go to the agent, except leading ones that are
+existing directories: those are mounted too, at `/mnt/<name>`, read-write
+(append `:ro` for read-only). Use `--` to end the directory list early.
+
+```sh
+just claude ../api ~/docs:ro           # also mounts /mnt/api and /mnt/docs (ro)
+just gemini ../api -- --resume         # agent args after the directories
+```
+
+From another directory:
 `just -f ~/projects/ccc/justfile claude`.
 On tp-sun, the `ccc` fish command does the same (`ccc help` for details).
 
@@ -59,7 +68,7 @@ git tag ccc/v1.0.0 && git push olmden ccc/v1.0.0
 |---|---|
 | Network | Outbound internet only. Host, Docker bridge, LAN (`10/8`, `172.16/12`, `192.168/16`), Tailscale (`100.64/10`), link-local, multicast and all IPv6 are rejected. DNS is `1.1.1.1`. |
 | Privileges | Starts as root just long enough to set the firewall, then switches to uid 1000 with all capabilities removed and `no-new-privileges` set. |
-| Files | Only the current directory and the agent's home volume (`ccc-home` / `occ-home` / `gcc-home`), which keeps logins, settings and sessions. |
+| Files | Only the current directory, any extra directories given to `just <agent>`, and the agent's home volume (`ccc-home` / `occ-home` / `gcc-home`), which keeps logins, settings and sessions. |
 | Tools | Nix-based image; the agent can install more tools itself with `nix shell nixpkgs#<pkg>`. |
 
 ## Per-project color (Claude Code)
@@ -73,9 +82,18 @@ which `run.sh` does.
 ## Allowing a private host
 
 To let the agent reach one specific tailnet/LAN service, add `HOST[:PORT]` to
-`allowed-hosts`. `run.sh` resolves it via Tailscale DNS on the host (needs
-`dig` or `nslookup`) at start. For one run only:
-`CCC_ALLOW="host:port" just claude`.
+`allowed-hosts`. `HOST` is a name or an IPv4 address. Names are resolved via
+Tailscale DNS on the host (needs `dig` or `nslookup`) at start; IPs are used
+as given. For one run only:
+`CCC_ALLOW="10.0.0.5:5432 myhost" just claude`.
+
+```
+10.0.0.5:5432      # one TCP port on that IP
+192.168.1.20       # all ports on that IP
+```
+
+Each entry is a single IPv4 address (no ranges like `10.0.0.0/24`, no IPv6)
+with one port or none (all ports). `run.sh` prints `allowing ...` for each.
 
 Note: containers reaching Tailscale IPs also needs the host to forward
 Docker traffic into Tailscale, which currently doesn't work on tp-sun.

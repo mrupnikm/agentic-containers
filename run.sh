@@ -5,6 +5,11 @@
 #             CCC_AGENT=gemini ./run.sh [agent args...]     Gemini CLI
 # (mounts the current dir at /workspace)
 #
+# Extra directories: leading arguments that are existing directories are
+# mounted too, at /mnt/<name>, read-write (append :ro for read-only). The
+# first argument that is not a directory, or "--", starts the agent's args:
+#   just claude ../api ~/docs:ro --resume
+#
 # NET_ADMIN/SETUID/SETGID/SETPCAP are only held by the root entrypoint long
 # enough to install the firewall, clear the capability bounding set and switch
 # to uid 1000; the agent itself runs with none.
@@ -69,6 +74,27 @@ for e in "${entries[@]}"; do
     echo "run.sh: allowing $host -> ${ips[*]}${port:+ port $port}" >&2
 done
 
+# Leading directory arguments -> extra mounts under /mnt.
+mounts=()          # -v flags
+declare -A used=() # /mnt targets already taken
+while (($#)); do
+    arg=$1 mode=rw path=$1
+    if [[ $arg == -- ]]; then shift; break; fi
+    case $arg in
+        *:ro) path=${arg%:ro}; mode=ro ;;
+        *:rw) path=${arg%:rw} ;;
+    esac
+    [[ -d $path ]] || break
+    abs=$(cd "$path" && pwd -P)
+    name=${abs##*/}; [[ -n $name ]] || name=root
+    target=/mnt/$name; n=2
+    while [[ -n ${used[$target]:-} ]]; do target=/mnt/$name-$((n++)); done
+    used[$target]=1
+    mounts+=(-v "$abs:$target:$mode")
+    echo "run.sh: mounting $abs -> $target ($mode)" >&2
+    shift
+done
+
 exec docker run --rm -it \
     --dns 1.1.1.1 \
     --dns-search . \
@@ -85,4 +111,5 @@ exec docker run --rm -it \
     "${add_hosts[@]}" \
     -v "$HOME_VOL" \
     -v "$PWD":/workspace \
+    "${mounts[@]}" \
     "$IMAGE" "$@"
