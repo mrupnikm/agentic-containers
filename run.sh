@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Normally used via the justfile:  just build | just claude ... | just opencode ...
+# Normally used via the justfile:  just build | just claude ... | just opencode ... | just gemini ...
 # Direct use: ./run.sh [agent args...]                      claude (default)
 #             CCC_AGENT=opencode ./run.sh [agent args...]   opencode
+#             CCC_AGENT=gemini ./run.sh [agent args...]     Gemini CLI
 # (mounts the current dir at /workspace)
 #
 # NET_ADMIN/SETUID/SETGID/SETPCAP are only held by the root entrypoint long
@@ -20,7 +21,8 @@ TS_DNS="${TS_DNS:-100.100.100.100}"
 case "${CCC_AGENT:-claude}" in
     claude)   IMAGE=ccc; HOME_VOL=ccc-home:/home/claude ;;
     opencode) IMAGE=occ; HOME_VOL=occ-home:/home/opencode ;;
-    *) echo "run.sh: unknown CCC_AGENT '${CCC_AGENT}' (claude|opencode)" >&2; exit 1 ;;
+    gemini)   IMAGE=gcc; HOME_VOL=gcc-home:/home/gemini ;;
+    *) echo "run.sh: unknown CCC_AGENT '${CCC_AGENT}' (claude|opencode|gemini)" >&2; exit 1 ;;
 esac
 
 # Resolve a name to IPv4 addresses via Tailscale DNS.

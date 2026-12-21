@@ -3,9 +3,9 @@
 # local/private destination (host, LAN, Docker bridge, Tailscale), then drop
 # to the unprivileged uid 1000 with ALL capabilities removed, so the rules
 # cannot be changed from inside the session. The agent to start comes from
-# the image's CCC_AGENT (claude, opencode, ...).
-# Identical copy in ccc/ and occ/: each image builds from its own folder.
-# `just build` refuses to build if the two copies differ.
+# the image's CCC_AGENT (claude, opencode, gemini, ...).
+# Identical copy in ccc/, occ/ and gcc/: each image builds from its own folder.
+# `just build` refuses to build if the copies differ.
 set -eu
 AGENT="${CCC_AGENT:?CCC_AGENT not set in image}"
 

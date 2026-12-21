@@ -1,0 +1,26 @@
+name: gcc
+
+on:
+  push:
+    tags:
+      - 'gcc/v*'
+
+jobs:
+  # Pushes vX.Y.Z and moves latest, vX.Y and vX.
+  build:
+    runs-on: node-podman
+    uses: lib/forgejo-workflows/.forgejo/workflows/podman-build-push.yml@main
+    with:
+      context: gcc
+      image: git.olmden.si/matic_rupnik/agentic-containers/gcc
+      moving-tags: true
+    secrets: inherit
+
+  release:
+    runs-on: node-podman
+    needs: build
+    uses: lib/forgejo-workflows/.forgejo/workflows/create-release.yml@main
+    with:
+      context: gcc
+      image: git.olmden.si/matic_rupnik/agentic-containers/gcc
+    secrets: inherit

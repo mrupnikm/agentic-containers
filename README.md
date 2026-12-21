@@ -1,7 +1,7 @@
-# ccc / occ: sandboxed coding agents
+# ccc / occ / gcc: sandboxed coding agents
 
-Run AI coding agents (**Claude Code** = `ccc`, **opencode** = `occ`) inside a
-locked-down Docker container instead of directly on the host.
+Run AI coding agents (**Claude Code** = `ccc`, **opencode** = `occ`, **Gemini CLI** = `gcc`)
+inside a locked-down Docker container instead of directly on the host.
 
 ## Why
 
@@ -23,26 +23,27 @@ read other files or reach anything on your private networks.
 Requires Docker and [`just`](https://github.com/casey/just).
 
 ```sh
-just build              # build both images (ccc, occ)
+just build              # build all images (ccc, occ, gcc)
 just claude             # Claude Code in the current directory
 just claude --resume    # pick a previous session
 just opencode           # opencode in the current directory
+just gemini             # Gemini CLI in the current directory
 ```
 
 Arguments after the recipe name go to the agent. From another directory:
 `just -f ~/projects/ccc/justfile claude`.
 On tp-sun, the `ccc` fish command does the same (`ccc help` for details).
 
-Rebuild (`just build`) after changing anything in `ccc/` or `occ/`.
+Rebuild (`just build`) after changing anything in `ccc/`, `occ/` or `gcc/`.
 
 ## Versions and releases
 
-Both images are pinned: the `nixos/nix` base by version and digest, and the
-tools (claude-code, opencode, ...) by one nixpkgs commit (`NIXPKGS_REV`).
+All images are pinned: the `nixos/nix` base by version and digest, and the
+tools (claude-code, opencode, gemini-cli, ...) by one nixpkgs commit (`NIXPKGS_REV`).
 Renovate (`renovate.json`) opens PRs for new `nixos/nix` releases, and once a
 week for the latest `nixos-unstable` commit.
 
-A release is a tag per image, `ccc/vX.Y.Z` or `occ/vX.Y.Z`. Pushing one runs
+A release is a tag per image, `ccc/vX.Y.Z`, `occ/vX.Y.Z` or `gcc/vX.Y.Z`. Pushing one runs
 `.forgejo/workflows/<image>.yml`: build and push
 `git.olmden.si/matic_rupnik/agentic-containers/<image>:vX.Y.Z` (also moving
 `latest`, `vX.Y` and `vX`), then a Forgejo release with the commits to that
@@ -58,7 +59,7 @@ git tag ccc/v1.0.0 && git push olmden ccc/v1.0.0
 |---|---|
 | Network | Outbound internet only. Host, Docker bridge, LAN (`10/8`, `172.16/12`, `192.168/16`), Tailscale (`100.64/10`), link-local, multicast and all IPv6 are rejected. DNS is `1.1.1.1`. |
 | Privileges | Starts as root just long enough to set the firewall, then switches to uid 1000 with all capabilities removed and `no-new-privileges` set. |
-| Files | Only the current directory and the agent's home volume (`ccc-home` / `occ-home`), which keeps logins, settings and sessions. |
+| Files | Only the current directory and the agent's home volume (`ccc-home` / `occ-home` / `gcc-home`), which keeps logins, settings and sessions. |
 | Tools | Nix-based image; the agent can install more tools itself with `nix shell nixpkgs#<pkg>`. |
 
 ## Per-project color (Claude Code)
@@ -89,7 +90,8 @@ Docker traffic into Tailscale, which currently doesn't work on tp-sun.
 | `ccc/ccc-statusline.sh` | Claude Code status line: colored label per host directory |
 | `ccc/managed-settings.json` | Enables that status line for every `ccc` session (`/etc/claude-code/`) |
 | `occ/` | `occ` image (opencode): `Dockerfile` and its own copy of `firewall-entrypoint.sh` (must match `ccc/`'s; `just build` checks) |
-| `.forgejo/workflows/` | Build and release per image on `ccc/v*` / `occ/v*` tags |
+| `gcc/` | `gcc` image (Gemini CLI): same layout as `occ/` |
+| `.forgejo/workflows/` | Build and release per image on `ccc/v*` / `occ/v*` / `gcc/v*` tags |
 | `renovate.json` | Updates for the base image and the nixpkgs pin |
 | `run.sh` | Starts a container (used by `just`): caps, DNS, mounts, allow-list |
 | `allowed-hosts` | Optional private hosts to allow through the firewall |

@@ -16,7 +16,7 @@
   ],
   "packageRules": [
     {
-      "description": "One weekly PR for nixpkgs (claude-code, opencode, tools)",
+      "description": "One weekly PR for nixpkgs (claude-code, opencode, gemini-cli, tools)",
       "matchDepNames": ["nixpkgs"],
       "groupName": "nixpkgs",
       "schedule": ["before 6am on monday"]
