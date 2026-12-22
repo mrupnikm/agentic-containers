@@ -18,6 +18,25 @@ export PATH
 # ---- IPv4: reject non-internet destinations ----
 iptables -A OUTPUT -o lo -j ACCEPT
 
+# Docker supplies the resolver addresses; allow only their DNS ports.
+dns_servers=0
+while read -r directive resolver rest || [ -n "$directive" ]; do
+    [ "$directive" = nameserver ] || continue
+    case $resolver in
+        *:*) echo "firewall: IPv6 DNS server $resolver is blocked" >&2; continue ;;
+    esac
+    if ! printf '%s\n' "$resolver" | grep -Eq '^[0-9]{1,3}(\.[0-9]{1,3}){3}$'; then
+        echo "firewall: invalid DNS server '$resolver'" >&2
+        exit 1
+    fi
+    iptables -A OUTPUT -d "$resolver/32" -p udp --dport 53 -j ACCEPT
+    iptables -A OUTPUT -d "$resolver/32" -p tcp --dport 53 -j ACCEPT
+    dns_servers=$((dns_servers + 1))
+done < /etc/resolv.conf
+if [ "$dns_servers" -eq 0 ]; then
+    echo "firewall: no IPv4 DNS servers configured" >&2
+fi
+
 # Explicit exceptions, resolved on the host by run.sh: "IP[:PORT] ...".
 # Read once here as root; changing the env later has no effect.
 for entry in ${CCC_ALLOW:-}; do

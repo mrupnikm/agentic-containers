@@ -43,6 +43,10 @@ From another directory:
 `just -f ~/projects/ccc/justfile claude`.
 On tp-sun, the `ccc` fish command does the same (`ccc help` for details).
 
+On Windows, install Git for Windows and run `just` from PowerShell with Docker Desktop running. From your project directory, use `just -f 'C:\path\to\agentic-containers\justfile' claude` (or `gemini` or `opencode`).
+
+Claude Code prompts you to sign in on first launch. Choose your Claude subscription account and open the login link in your browser if it does not open automatically. Use `/resume` inside Claude Code, or start with `just -f 'C:\path\to\agentic-containers\justfile' claude --resume`, to browse saved CLI sessions. The `ccc-home` volume retains the login and session history between runs.
+
 Rebuild (`just build`) after changing anything in `ccc/`, `occ/` or `gcc/`.
 
 ## Versions and releases
@@ -66,7 +70,7 @@ git tag ccc/v1.0.0 && git push olmden ccc/v1.0.0
 
 | | |
 |---|---|
-| Network | Outbound internet only. Host, Docker bridge, LAN (`10/8`, `172.16/12`, `192.168/16`), Tailscale (`100.64/10`), link-local, multicast and all IPv6 are rejected. DNS is `1.1.1.1`. |
+| Network | Outbound internet only. Host, Docker bridge, LAN (`10/8`, `172.16/12`, `192.168/16`), Tailscale (`100.64/10`), link-local, multicast and all IPv6 are rejected, except TCP/UDP port 53 to Docker-configured IPv4 DNS servers. |
 | Privileges | Starts as root just long enough to set the firewall, then switches to uid 1000 with all capabilities removed and `no-new-privileges` set. |
 | Files | Only the current directory, any extra directories given to `just <agent>`, and the agent's home volume (`ccc-home` / `occ-home` / `gcc-home`), which keeps logins, settings and sessions. |
 | Resources | 8 GB memory, 4096 processes by default (see Limits). |

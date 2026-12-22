@@ -7,43 +7,45 @@
 
 set positional-arguments
 
+bash := if os() == "windows" { "/usr/bin/bash" } else { "bash" }
+
 # List recipes
 default:
-    @just --list --justfile {{justfile()}}
+    @just --list --justfile {{quote(justfile())}}
 
 # Build all images
 build: build-claude build-opencode build-gemini
 
 # Build the Claude Code image (ccc)
 build-claude: check
-    docker build --network=host -t ccc {{justfile_directory()}}/ccc
+    docker build --network=host -t ccc ccc
 
 # Build the opencode image (occ)
 build-opencode: check
-    docker build --network=host -t occ {{justfile_directory()}}/occ
+    docker build --network=host -t occ occ
 
 # Build the Gemini CLI image (gcc)
 build-gemini: check
-    docker build --network=host -t gcc {{justfile_directory()}}/gcc
+    docker build --network=host -t gcc gcc
 
 # The firewall entrypoint is copied into each image's folder; the copies must match
 check:
     @for d in occ gcc; do \
-        [ "$(cat {{justfile_directory()}}/ccc/firewall-entrypoint.sh)" = "$(cat {{justfile_directory()}}/$d/firewall-entrypoint.sh)" ] \
+        cmp -s ccc/firewall-entrypoint.sh "$d/firewall-entrypoint.sh" \
             || { echo "ccc/ and $d/firewall-entrypoint.sh differ: make them identical" >&2; exit 1; }; \
     done
 
 # Run Claude Code with the invoking directory mounted at /workspace
 [no-cd]
 claude *args:
-    CCC_AGENT=claude {{justfile_directory()}}/run.sh "$@"
+    CCC_AGENT=claude {{bash}} {{quote(justfile_directory() + "/run.sh")}} "$@"
 
 # Run opencode with the invoking directory mounted at /workspace
 [no-cd]
 opencode *args:
-    CCC_AGENT=opencode {{justfile_directory()}}/run.sh "$@"
+    CCC_AGENT=opencode {{bash}} {{quote(justfile_directory() + "/run.sh")}} "$@"
 
 # Run Gemini CLI with the invoking directory mounted at /workspace
 [no-cd]
 gemini *args:
-    CCC_AGENT=gemini {{justfile_directory()}}/run.sh "$@"
+    CCC_AGENT=gemini {{bash}} {{quote(justfile_directory() + "/run.sh")}} "$@"

@@ -40,6 +40,12 @@ case "${CCC_AGENT:-claude}" in
     *) echo "run.sh: unknown CCC_AGENT '${CCC_AGENT}' (claude|opencode|gemini)" >&2; exit 1 ;;
 esac
 
+workspace=$PWD
+if [[ $OSTYPE == msys* ]]; then
+    export MSYS_NO_PATHCONV=1
+    workspace=$(cygpath -m "$workspace")
+fi
+
 # Resolve a name to IPv4 addresses via Tailscale DNS.
 resolve() {
     local name=$1
@@ -100,13 +106,13 @@ while (($#)); do
     target=/mnt/$name; n=2
     while [[ -n ${used[$target]:-} ]]; do target=/mnt/$name-$((n++)); done
     used[$target]=1
+    if [[ $OSTYPE == msys* ]]; then abs=$(cygpath -m "$abs"); fi
     mounts+=(-v "$abs:$target:$mode")
     echo "run.sh: mounting $abs -> $target ($mode)" >&2
     shift
 done
 
 exec docker run --rm -it \
-    --dns 1.1.1.1 \
     --dns-search . \
     --cap-drop ALL \
     --cap-add NET_ADMIN \
@@ -119,11 +125,11 @@ exec docker run --rm -it \
     --pids-limit "$PIDS" \
     "${cpus[@]}" \
     -e CCC_ALLOW="${allow[*]}" \
-    -e CCC_DIR="$PWD" \
+    -e CCC_DIR="$workspace" \
     -e TERM="${TERM:-xterm-256color}" \
     -e COLORTERM="${COLORTERM:-truecolor}" \
     "${add_hosts[@]}" \
     -v "$HOME_VOL" \
-    -v "$PWD":/workspace \
+    -v "$workspace":/workspace \
     "${mounts[@]}" \
     "$IMAGE" "$@"
